@@ -11,6 +11,7 @@ ARG NODE_VER=v24.14.0
 ARG BLENDER_VER=5.2.5
 ARG COMFY_REF=v0.48.0
 ARG MANAGER_REF=4.6
+ARG GGUF_REF=6ea2651e7df66d7585f6ffee804b20e92fb38b8a
 ARG FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz
 
 # Le pilote NVIDIA monte aussi ses bibliothèques graphiques (EGL, Vulkan) : nécessaire au rendu GPU de Chrome.
@@ -47,9 +48,14 @@ RUN git clone --depth 1 --branch "${COMFY_REF}" https://github.com/comfyanonymou
  && /opt/ComfyUI/venv/bin/pip install --no-cache-dir -c /tmp/contraintes.txt --extra-index-url https://download.pytorch.org/whl/cu128 \
       -r /opt/ComfyUI/requirements.txt -r /opt/ComfyUI/custom_nodes/ComfyUI-Manager/requirements.txt huggingface_hub \
  && /opt/ComfyUI/venv/bin/python -c "import torch, torchvision; print('torch', torch.__version__, 'cuda', torch.version.cuda, 'torchvision', torchvision.__version__); assert torch.version.cuda.startswith('12.'), 'CUDA doit rester en 12.x'"
+# 4. ComfyUI-GGUF (city96, Apache-2.0), figé sur un commit : charge les modèles quantifiés GGUF (LTX-2.3 Q5 sur 24 Go).
+RUN git init -q /opt/ComfyUI/custom_nodes/ComfyUI-GGUF && cd /opt/ComfyUI/custom_nodes/ComfyUI-GGUF \
+ && git fetch -q --depth 1 https://github.com/city96/ComfyUI-GGUF.git "${GGUF_REF}" && git checkout -q FETCH_HEAD \
+ && /opt/ComfyUI/venv/bin/pip install --no-cache-dir -c /tmp/contraintes.txt -r requirements.txt \
+ && /opt/ComfyUI/venv/bin/python -c "import gguf, torch; assert torch.version.cuda.startswith('12.'); print('gguf', gguf.__version__ if hasattr(gguf,'__version__') else 'ok')"
 COPY extra_model_paths.yaml /opt/ComfyUI/extra_model_paths.yaml
 
 LABEL org.opencontainers.image.source="https://github.com/Derkonig21/runpod-studio-image" \
       org.opencontainers.image.description="Runpod GPU : Remotion (Chrome GPU), Blender LTS, ComfyUI, FFmpeg" \
-      studio.node="${NODE_VER}" studio.blender="${BLENDER_VER}" studio.comfyui="${COMFY_REF}"
+      studio.node="${NODE_VER}" studio.blender="${BLENDER_VER}" studio.comfyui="${COMFY_REF}" studio.comfyui_gguf="${GGUF_REF}"
 # On garde la commande de démarrage de l'image Runpod (/start.sh : SSH avec PUBLIC_KEY).

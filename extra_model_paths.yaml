@@ -7,3 +7,5 @@ workspace:
   upscale_models: upscale_models
   checkpoints: checkpoints
   loras: loras
+  unet: diffusion_models
+  latent_upscale_models: latent_upscale_models
