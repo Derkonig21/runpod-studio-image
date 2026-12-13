@@ -37,12 +37,16 @@ RUN mkdir -p /opt/node /opt/ffmpeg /opt/blender \
  && ln -s /opt/node/bin/node /opt/node/bin/npm /opt/node/bin/npx /opt/ffmpeg/bin/ffmpeg /opt/ffmpeg/bin/ffprobe /opt/blender/blender /usr/local/bin/ \
  && node -v && ffmpeg -version | head -1 && blender --version | head -1
 
-# 3. ComfyUI + ComfyUI-Manager, venv propre qui réutilise le PyTorch CUDA de l'image
+# 3. ComfyUI + ComfyUI-Manager, venv propre qui réutilise le PyTorch CUDA de l'image.
+#    PyTorch est verrouillé sur celui de l'image (CUDA 12.8) : sans ça, pip tire torch 2.15 en CUDA 13 (+4 Go) pour torchvision.
 RUN git clone --depth 1 --branch "${COMFY_REF}" https://github.com/comfyanonymous/ComfyUI.git /opt/ComfyUI \
  && git clone --depth 1 --branch "${MANAGER_REF}" https://github.com/Comfy-Org/ComfyUI-Manager.git /opt/ComfyUI/custom_nodes/ComfyUI-Manager \
  && python3 -m venv --system-site-packages /opt/ComfyUI/venv \
- && /opt/ComfyUI/venv/bin/pip install --no-cache-dir -r /opt/ComfyUI/requirements.txt -r /opt/ComfyUI/custom_nodes/ComfyUI-Manager/requirements.txt huggingface_hub \
- && /opt/ComfyUI/venv/bin/python -c "import torch; print('torch', torch.__version__, 'cuda', torch.version.cuda)"
+ && TV="$(/opt/ComfyUI/venv/bin/python -c 'import torch; print(torch.__version__)')" \
+ && echo "torch==${TV}" > /tmp/contraintes.txt \
+ && /opt/ComfyUI/venv/bin/pip install --no-cache-dir -c /tmp/contraintes.txt --extra-index-url https://download.pytorch.org/whl/cu128 \
+      -r /opt/ComfyUI/requirements.txt -r /opt/ComfyUI/custom_nodes/ComfyUI-Manager/requirements.txt huggingface_hub \
+ && /opt/ComfyUI/venv/bin/python -c "import torch, torchvision; print('torch', torch.__version__, 'cuda', torch.version.cuda, 'torchvision', torchvision.__version__); assert torch.version.cuda.startswith('12.'), 'CUDA doit rester en 12.x'"
 COPY extra_model_paths.yaml /opt/ComfyUI/extra_model_paths.yaml
 
 LABEL org.opencontainers.image.source="https://github.com/Derkonig21/runpod-studio-image" \
