@@ -9,3 +9,4 @@ workspace:
   loras: loras
   unet: diffusion_models
   latent_upscale_models: latent_upscale_models
+  audio_encoders: audio_encoders
