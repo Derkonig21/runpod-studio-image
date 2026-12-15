@@ -10,3 +10,6 @@ workspace:
   unet: diffusion_models
   latent_upscale_models: latent_upscale_models
   audio_encoders: audio_encoders
+  clip_vision: clip_vision
+  geometry_estimation: geometry_estimation
+  background_removal: background_removal
