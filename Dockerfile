@@ -10,7 +10,6 @@ FROM runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404
 ARG NODE_VER=v24.14.0
 ARG BLENDER_VER=5.2.5
 ARG COMFY_REF=v0.48.0
-ARG MANAGER_REF=4.6
 ARG GGUF_REF=6ea2651e7df66d7585f6ffee804b20e92fb38b8a
 ARG FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz
 
@@ -39,15 +38,17 @@ RUN mkdir -p /opt/node /opt/ffmpeg /opt/blender \
  && node -v && ffmpeg -version | head -1 && blender --version | head -1
 
 # 3. ComfyUI + ComfyUI-Manager, venv propre qui réutilise le PyTorch CUDA de l'image.
+#    Manager v4 = paquet pip (comfyui_manager, version fixée par manager_requirements.txt de ComfyUI), activé au lancement
+#    par --enable-manager. Le cloner dans custom_nodes/ (méthode v3) donnait « IMPORT FAILED » (corrigé le 16/12/2026).
 #    PyTorch est verrouillé sur celui de l'image (CUDA 12.8) : sans ça, pip tire torch 2.15 en CUDA 13 (+4 Go) pour torchvision.
 RUN git clone --depth 1 --branch "${COMFY_REF}" https://github.com/comfyanonymous/ComfyUI.git /opt/ComfyUI \
- && git clone --depth 1 --branch "${MANAGER_REF}" https://github.com/Comfy-Org/ComfyUI-Manager.git /opt/ComfyUI/custom_nodes/ComfyUI-Manager \
  && python3 -m venv --system-site-packages /opt/ComfyUI/venv \
  && TV="$(/opt/ComfyUI/venv/bin/python -c 'import torch; print(torch.__version__)')" \
  && echo "torch==${TV}" > /tmp/contraintes.txt \
  && /opt/ComfyUI/venv/bin/pip install --no-cache-dir -c /tmp/contraintes.txt --extra-index-url https://download.pytorch.org/whl/cu128 \
-      -r /opt/ComfyUI/requirements.txt -r /opt/ComfyUI/custom_nodes/ComfyUI-Manager/requirements.txt huggingface_hub \
- && /opt/ComfyUI/venv/bin/python -c "import torch, torchvision; print('torch', torch.__version__, 'cuda', torch.version.cuda, 'torchvision', torchvision.__version__); assert torch.version.cuda.startswith('12.'), 'CUDA doit rester en 12.x'"
+      -r /opt/ComfyUI/requirements.txt -r /opt/ComfyUI/manager_requirements.txt huggingface_hub \
+ && /opt/ComfyUI/venv/bin/python -c "import torch, torchvision; print('torch', torch.__version__, 'cuda', torch.version.cuda, 'torchvision', torchvision.__version__); assert torch.version.cuda.startswith('12.'), 'CUDA doit rester en 12.x'" \
+ && /opt/ComfyUI/venv/bin/python -c "import comfyui_manager, importlib.metadata as m; assert comfyui_manager.__file__.endswith('__init__.py'); print('comfyui_manager', m.version('comfyui_manager'))"
 # 4. ComfyUI-GGUF (city96, Apache-2.0), figé sur un commit : charge les modèles quantifiés GGUF (LTX-2.3 Q5 sur 24 Go).
 RUN git init -q /opt/ComfyUI/custom_nodes/ComfyUI-GGUF && cd /opt/ComfyUI/custom_nodes/ComfyUI-GGUF \
  && git fetch -q --depth 1 https://github.com/city96/ComfyUI-GGUF.git "${GGUF_REF}" && git checkout -q FETCH_HEAD \

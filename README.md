@@ -4,7 +4,7 @@ Image Docker pour des pods GPU Runpod (testée sur RTX 4090) qui rendent des vid
 
 - **Remotion** : Node 24 et les bibliothèques de Chrome, avec le rendu GPU (Vulkan, EGL) ;
 - **Blender 5.2 LTS** : Cycles avec OptiX, en mode headless ;
-- **ComfyUI** v0.48.0 et ComfyUI-Manager, dans un venv qui réutilise le PyTorch CUDA de la base ;
+- **ComfyUI** v0.48.0 et ComfyUI-Manager (paquet pip `comfyui_manager`, à activer avec `--enable-manager` au lancement de `main.py`), dans un venv qui réutilise le PyTorch CUDA de la base ;
 - **FFmpeg** 8.1 statique.
 
 Base : `runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404` (CUDA 12.8.1). Elle est déjà en cache sur les machines Runpod.
