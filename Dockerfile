@@ -48,7 +48,7 @@ RUN git clone --depth 1 --branch "${COMFY_REF}" https://github.com/comfyanonymou
  && /opt/ComfyUI/venv/bin/pip install --no-cache-dir -c /tmp/contraintes.txt --extra-index-url https://download.pytorch.org/whl/cu128 \
       -r /opt/ComfyUI/requirements.txt -r /opt/ComfyUI/manager_requirements.txt huggingface_hub \
  && /opt/ComfyUI/venv/bin/python -c "import torch, torchvision; print('torch', torch.__version__, 'cuda', torch.version.cuda, 'torchvision', torchvision.__version__); assert torch.version.cuda.startswith('12.'), 'CUDA doit rester en 12.x'" \
- && /opt/ComfyUI/venv/bin/python -c "import comfyui_manager, importlib.metadata as m; assert comfyui_manager.__file__.endswith('__init__.py'); print('comfyui_manager', m.version('comfyui_manager'))"
+ && cd /opt/ComfyUI && venv/bin/python -c "import comfyui_manager, importlib.metadata as m; assert comfyui_manager.__file__.endswith('__init__.py'); print('comfyui_manager', m.version('comfyui_manager'))"
 # 4. ComfyUI-GGUF (city96, Apache-2.0), figé sur un commit : charge les modèles quantifiés GGUF (LTX-2.3 Q5 sur 24 Go).
 RUN git init -q /opt/ComfyUI/custom_nodes/ComfyUI-GGUF && cd /opt/ComfyUI/custom_nodes/ComfyUI-GGUF \
  && git fetch -q --depth 1 https://github.com/city96/ComfyUI-GGUF.git "${GGUF_REF}" && git checkout -q FETCH_HEAD \
